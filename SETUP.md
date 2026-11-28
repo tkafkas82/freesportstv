@@ -12,6 +12,8 @@ and other paid channels are filtered out.
   every week — and every day — with no cron job needed.
 - EuroLeague games (all of them, from `api-live.euroleague.net`, the API behind euroleaguebasketball.net) are added
   with channel "EuroLeague TV", times converted to Athens time. Change `EL_CHANNEL` / `euroleagueGames()` in `api/events.js`.
+- Paid-channel broadcasts are sent too (`paid: true`); the page shows them only when the
+  "Και συνδρομητικά κανάλια" checkbox is ticked (unchecked on every load).
 - Paid-channel rule: the `PAID` regex at the top of `api/events.js`. Add a name there if a new paid channel shows up.
 - `index.html` is the whole UI (day tabs, sport filter, tap an event for its description). Last data is kept in
   localStorage so it opens offline.

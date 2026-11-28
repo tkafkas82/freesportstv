@@ -44,6 +44,11 @@
     font-size: 12px; border-radius: 6px; padding: 2px 7px; margin-top: 6px; }
   .ch.el { background: #fdebd9; color: #b4530a; }
   @media (prefers-color-scheme: dark) { .ch.el { background: #3a2614; color: #f5a25d; } }
+  .ch.paid { background: var(--chip); color: var(--muted); }
+  .also { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);
+    margin-top: 6px; cursor: pointer; user-select: none; }
+  .toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
   .live { color: var(--live); font-weight: 700; font-size: 12px; margin-left: 6px; }
   .desc { display: none; font-size: 13px; color: var(--muted); margin-top: 6px; }
   .ev.open .desc { display: block; }
@@ -59,6 +64,7 @@
   <div class="sub" id="sub">Φόρτωση προγράμματος…</div>
   <div class="row" id="days"></div>
   <div class="row" id="sports"></div>
+  <label class="toggle"><input type="checkbox" id="paidToggle"> Και συνδρομητικά κανάλια</label>
 </header>
 <main id="list"><div class="note">Φόρτωση…</div></main>
 <footer id="foot"></footer>
@@ -66,7 +72,7 @@
 <script>
 const DAY_NAMES = ["Κυρ", "Δευ", "Τρι", "Τετ", "Πεμ", "Παρ", "Σαβ"];
 const CACHE_KEY = "fstv-data";
-const state = { data: null, day: null, sport: "Όλα", showPast: false };
+const state = { data: null, day: null, sport: "Όλα", showPast: false, showPaid: false };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -93,16 +99,17 @@ function render() {
   const data = state.data;
   if (!data) return;
   const now = athensNow(), today = now.slice(0, 10);
-  const dates = [...new Set(data.events.map(e => e.date))].filter(d => d >= today).sort();
+  const events = data.events.filter(e => state.showPaid || !e.paid);
+  const dates = [...new Set(events.map(e => e.date))].filter(d => d >= today).sort();
   if (!dates.includes(state.day)) state.day = dates[0];
 
   $("days").innerHTML = dates.map(d => {
-    const l = dayLabel(d), n = data.events.filter(e => e.date === d).length;
+    const l = dayLabel(d), n = events.filter(e => e.date === d).length;
     return `<button class="chip day" data-day="${d}" aria-pressed="${d === state.day}">
       <b>${d === today ? "Σήμερα" : l.name}</b><span>${l.date} · ${n}</span></button>`;
   }).join("");
 
-  const dayEvents = data.events.filter(e => e.date === state.day);
+  const dayEvents = events.filter(e => e.date === state.day);
   const sports = ["Όλα", ...[...new Set(dayEvents.map(e => e.sport))].sort((a, b) =>
     (a === "Εκπομπή" || a === "Άλλο") - (b === "Εκπομπή" || b === "Άλλο") || a.localeCompare(b, "el"))];
   if (!sports.includes(state.sport)) state.sport = "Όλα";
@@ -122,21 +129,25 @@ function render() {
       <div>
         <div class="title">${esc(e.title)}${e.live ? '<span class="live">● LIVE</span>' : ""}</div>
         <div class="meta">${esc([e.sport !== "Άλλο" ? e.sport : "", e.league].filter(Boolean).join(" · "))}</div>
-        <span class="ch${e.channel === "EuroLeague TV" ? " el" : ""}">${esc(e.channel)}</span>
+        <span class="ch${e.channel === "EuroLeague TV" ? " el" : e.paid ? " paid" : ""}">${esc(e.channel)}</span>${
+          e.alsoOn && state.showPaid ? `<span class="also">και ${esc(e.alsoOn.join(", "))}</span>` : ""}
         ${e.desc ? `<div class="desc">${esc(e.desc)}</div>` : ""}
       </div>
     </div>`).join("");
-  if (!list.length) html += `<div class="note">Δεν υπάρχουν μεταδόσεις σε ελεύθερα κανάλια${state.sport !== "Όλα" ? " για αυτό το άθλημα" : ""}.</div>`;
+  if (!list.length) html += `<div class="note">Δεν υπάρχουν μεταδόσεις${state.showPaid ? "" : " σε ελεύθερα κανάλια"}${state.sport !== "Όλα" ? " για αυτό το άθλημα" : ""}.</div>`;
   $("list").innerHTML = html;
 
   const first = dayLabel(data.from), last = dayLabel(dates[dates.length - 1] || data.from);
-  $("sub").textContent = `${first.date} – ${last.date} · ${data.events.length} μεταδόσεις`;
+  $("sub").textContent = `${first.date} – ${last.date} · ${events.length} μεταδόσεις`;
   // "Novasports 1HD", "Novasports Prime" ... -> "Novasports"
   const providers = [...new Set(data.hidden.channels.map(c => c.replace(/^(\D+?)\s*\d.*$/, "$1").split(" ")[0]))];
-  $("foot").innerHTML = `Κρύφτηκαν ${data.hidden.count} μεταδόσεις σε συνδρομητικά κανάλια` +
+  $("paidToggle").checked = state.showPaid;
+  $("foot").innerHTML = `${state.showPaid ? "Εμφανίζονται και" : "Κρύφτηκαν"} ${data.hidden.count} μεταδόσεις σε συνδρομητικά κανάλια` +
     (providers.length ? ` (${esc(providers.join(", "))})` : "") +
     `.<br>Πηγή: <a href="https://www.sport24.gr/tvprogram/" target="_blank" rel="noopener">sport24.gr/tvprogram</a> · ενημέρωση ${new Date(data.fetchedAt).toLocaleString("el-GR", { dateStyle: "short", timeStyle: "short" })}`;
 }
+
+$("paidToggle").addEventListener("change", ev => { state.showPaid = ev.target.checked; render(); });
 
 document.addEventListener("click", ev => {
   const t = ev.target.closest("[data-day],[data-sport],#togglePast,.ev");

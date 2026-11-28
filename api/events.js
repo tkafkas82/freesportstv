@@ -1,4 +1,5 @@
 // GET /api/events[?date=YYYY-MM-DD]  ->  { from, days, events: [...], hidden: {count, channels} }
+// Paid-channel broadcasts are included with `paid: true` (the page hides them unless asked).
 // Reads the same feed that sport24.gr/tvprogram/ uses (7 days starting at `date`, default
 // today in Athens) and drops everything shown on paid channels (Novasports, Magenta Sport, ...).
 // Adds every EuroLeague game of those days (euroleaguebasketball.net's API) as "EuroLeague TV".
@@ -94,12 +95,12 @@ export default async function handler(req, res) {
 
   const events = [];
   const hiddenChannels = new Set();
-  let hiddenCount = 0;
 
   for (const e of raw) {
     const channel = e.channel && e.channel.name;
     if (!channel) continue;
-    if (PAID.test(channel)) { hiddenCount++; hiddenChannels.add(channel); continue; }
+    const paid = PAID.test(channel);
+    if (paid) hiddenChannels.add(channel);
 
     const tags = e.tags || [];
     const sportTag = tags.find(t => SPORTS[t.name]);
@@ -115,12 +116,32 @@ export default async function handler(req, res) {
       sport: sportTag ? SPORTS[sportTag.name] : "Άλλο",
       league: league ? league.displayName : "",
       live: !!e.isLive,
+      paid,
     });
   }
 
+  // "Novasports 1HD", "Magenta Sport 3 League" -> "Novasports", "Magenta Sport"
+  const provider = ch => ch.replace(/\s*\d.*$|\s+(HD|League|Prime|Start|News|Extra.*|Premier League)$/gi, "").replace(/\d+$/, "");
+
   // EuroLeague games, unless a free channel already shows a EuroLeague game at that time.
-  const freeEL = new Set(events.filter(e => /euroleague/i.test(e.league)).map(e => e.date + e.time));
-  for (const g of await elPromise) if (!freeEL.has(g.date + g.time)) events.push(g);
+  // Paid-channel airings of the same games are folded into the EuroLeague TV entry ("also on").
+  const elGames = await elPromise;
+  const isELGame = e => /euroleague/i.test(e.league) && e.sport === "Μπάσκετ";
+  const freeEL = new Set(events.filter(e => isELGame(e) && !e.paid).map(e => e.date + e.time));
+  const elSlots = new Set(elGames.map(g => g.date + g.time));
+  const paidEL = {};
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i], slot = e.date + e.time;
+    if (e.paid && isELGame(e) && elSlots.has(slot)) {
+      (paidEL[slot] ||= new Set()).add(provider(e.channel));
+      events.splice(i, 1);
+    }
+  }
+  for (const g of elGames) {
+    if (freeEL.has(g.date + g.time)) continue;
+    if (paidEL[g.date + g.time]) g.alsoOn = [...paidEL[g.date + g.time]];
+    events.push(g);
+  }
 
   events.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time) || a.channel.localeCompare(b.channel));
 
@@ -130,6 +151,6 @@ export default async function handler(req, res) {
     days: DAYS,
     fetchedAt: new Date().toISOString(),
     events,
-    hidden: { count: hiddenCount, channels: [...hiddenChannels].sort() },
+    hidden: { count: events.filter(e => e.paid).length, channels: [...hiddenChannels].sort() },
   });
 }
