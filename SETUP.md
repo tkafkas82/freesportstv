@@ -17,7 +17,7 @@ and other paid channels are filtered out.
   localStorage so it opens offline.
 
 ## Run locally
-    start.bat              # or: node dev-server.js  ->  http://localhost:3000
+    start.bat              # or: node dev-server.js  ->  http://localhost:4760
 
 ## Deploy (Vercel)
 Push to a GitHub repo and import it in Vercel (no build settings, no env vars).

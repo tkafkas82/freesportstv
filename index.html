@@ -154,7 +154,7 @@ async function load() {
     if (cached) { state.data = cached; render(); }
   } catch {}
   // Opened as a file (double-clicked index.html): ask the local server started by start.bat.
-  const api = location.protocol === "file:" ? "http://localhost:3000/api/events" : "api/events";
+  const api = location.protocol === "file:" ? "http://localhost:4760/api/events" : "api/events";
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -171,7 +171,7 @@ async function load() {
     }
   }
   const msg = lastErr instanceof TypeError
-    ? "Δεν βρέθηκε ο server του προγράμματος. Άνοιξε το start.bat και μετά το http://localhost:3000"
+    ? "Δεν βρέθηκε ο server του προγράμματος. Άνοιξε το start.bat και μετά το http://localhost:4760"
     : (lastErr.message || "Σφάλμα φόρτωσης");
   if (!state.data) { $("sub").textContent = ""; $("list").innerHTML = `<div class="note">${esc(msg)}</div>`; }
   else $("sub").textContent += " · εκτός σύνδεσης";
