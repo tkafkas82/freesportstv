@@ -46,9 +46,7 @@
   @media (prefers-color-scheme: dark) { .ch.el { background: #3a2614; color: #f5a25d; } }
   .ch.paid { background: var(--chip); color: var(--muted); }
   .also { color: var(--muted); font-size: 12px; margin-left: 6px; }
-  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);
-    margin-top: 6px; cursor: pointer; user-select: none; }
-  .toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .sep { flex: none; width: 1px; background: var(--line); margin: 4px 2px; }
   .live { color: var(--live); font-weight: 700; font-size: 12px; margin-left: 6px; }
   .desc { display: none; font-size: 13px; color: var(--muted); margin-top: 6px; }
   .ev.open .desc { display: block; }
@@ -64,7 +62,6 @@
   <div class="sub" id="sub">Φόρτωση προγράμματος…</div>
   <div class="row" id="days"></div>
   <div class="row" id="sports"></div>
-  <label class="toggle"><input type="checkbox" id="paidToggle"> Και συνδρομητικά κανάλια</label>
 </header>
 <main id="list"><div class="note">Φόρτωση…</div></main>
 <footer id="foot"></footer>
@@ -114,7 +111,9 @@ function render() {
     (a === "Εκπομπή" || a === "Άλλο") - (b === "Εκπομπή" || b === "Άλλο") || a.localeCompare(b, "el"))];
   if (!sports.includes(state.sport)) state.sport = "Όλα";
   $("sports").innerHTML = sports.map(s =>
-    `<button class="chip" data-sport="${esc(s)}" aria-pressed="${s === state.sport}">${esc(s)}</button>`).join("");
+    `<button class="chip" data-sport="${esc(s)}" aria-pressed="${s === state.sport}">${esc(s)}</button>`).join("") +
+    // On/off filter, independent of the sport chips; off on every load.
+    `<span class="sep"></span><button class="chip" id="paidToggle" aria-pressed="${state.showPaid}">Συνδρομητικά</button>`;
 
   let list = dayEvents.filter(e => state.sport === "Όλα" || e.sport === state.sport);
   const past = list.filter(e => isPast(e, now));
@@ -141,20 +140,18 @@ function render() {
   $("sub").textContent = `${first.date} – ${last.date} · ${events.length} μεταδόσεις`;
   // "Novasports 1HD", "Novasports Prime" ... -> "Novasports"
   const providers = [...new Set(data.hidden.channels.map(c => c.replace(/^(\D+?)\s*\d.*$/, "$1").split(" ")[0]))];
-  $("paidToggle").checked = state.showPaid;
   $("foot").innerHTML = `${state.showPaid ? "Εμφανίζονται και" : "Κρύφτηκαν"} ${data.hidden.count} μεταδόσεις σε συνδρομητικά κανάλια` +
     (providers.length ? ` (${esc(providers.join(", "))})` : "") +
     `.<br>Πηγή: <a href="https://www.sport24.gr/tvprogram/" target="_blank" rel="noopener">sport24.gr/tvprogram</a> · ενημέρωση ${new Date(data.fetchedAt).toLocaleString("el-GR", { dateStyle: "short", timeStyle: "short" })}`;
 }
 
-$("paidToggle").addEventListener("change", ev => { state.showPaid = ev.target.checked; render(); });
-
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-day],[data-sport],#togglePast,.ev");
+  const t = ev.target.closest("[data-day],[data-sport],#togglePast,#paidToggle,.ev");
   if (!t) return;
   if (t.dataset.day) { state.day = t.dataset.day; state.showPast = false; window.scrollTo(0, 0); }
   else if (t.dataset.sport) state.sport = t.dataset.sport;
   else if (t.id === "togglePast") state.showPast = !state.showPast;
+  else if (t.id === "paidToggle") state.showPaid = !state.showPaid;
   else { t.classList.toggle("open"); return; }
   render();
 });
