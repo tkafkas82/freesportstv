@@ -110,10 +110,10 @@ function render() {
   const sports = ["Όλα", ...[...new Set(dayEvents.map(e => e.sport))].sort((a, b) =>
     (a === "Εκπομπή" || a === "Άλλο") - (b === "Εκπομπή" || b === "Άλλο") || a.localeCompare(b, "el"))];
   if (!sports.includes(state.sport)) state.sport = "Όλα";
-  $("sports").innerHTML = sports.map(s =>
-    `<button class="chip" data-sport="${esc(s)}" aria-pressed="${s === state.sport}">${esc(s)}</button>`).join("") +
-    // On/off filter, independent of the sport chips; off on every load.
-    `<span class="sep"></span><button class="chip" id="paidToggle" aria-pressed="${state.showPaid}">Συνδρομητικά</button>`;
+  // On/off channel filter first (independent of the sport chips; off on every load), then the sports.
+  $("sports").innerHTML =
+    `<button class="chip" id="paidToggle" aria-pressed="${state.showPaid}">Συνδρομητικά</button><span class="sep"></span>` +
+    sports.map(s => `<button class="chip" data-sport="${esc(s)}" aria-pressed="${s === state.sport}">${esc(s)}</button>`).join("");
 
   let list = dayEvents.filter(e => state.sport === "Όλα" || e.sport === state.sport);
   const past = list.filter(e => isPast(e, now));
