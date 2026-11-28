@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Free Sports TV</title>
-<meta name="description" content="Οι αθλητικές μεταδόσεις της εβδομάδας μόνο στα ελεύθερα κανάλια.">
+<meta name="description" content="Οι αθλητικές μεταδόσεις της εβδομάδας στα ελεύθερα κανάλια, μαζί με τη EuroLeague.">
 <meta name="theme-color" content="#1f5f8b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -42,6 +42,8 @@
   .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
   .ch { display: inline-block; background: var(--accent-soft); color: var(--accent); font-weight: 600;
     font-size: 12px; border-radius: 6px; padding: 2px 7px; margin-top: 6px; }
+  .ch.el { background: #fdebd9; color: #b4530a; }
+  @media (prefers-color-scheme: dark) { .ch.el { background: #3a2614; color: #f5a25d; } }
   .live { color: var(--live); font-weight: 700; font-size: 12px; margin-left: 6px; }
   .desc { display: none; font-size: 13px; color: var(--muted); margin-top: 6px; }
   .ev.open .desc { display: block; }
@@ -120,7 +122,7 @@ function render() {
       <div>
         <div class="title">${esc(e.title)}${e.live ? '<span class="live">● LIVE</span>' : ""}</div>
         <div class="meta">${esc([e.sport !== "Άλλο" ? e.sport : "", e.league].filter(Boolean).join(" · "))}</div>
-        <span class="ch">${esc(e.channel)}</span>
+        <span class="ch${e.channel === "EuroLeague TV" ? " el" : ""}">${esc(e.channel)}</span>
         ${e.desc ? `<div class="desc">${esc(e.desc)}</div>` : ""}
       </div>
     </div>`).join("");
@@ -128,7 +130,7 @@ function render() {
   $("list").innerHTML = html;
 
   const first = dayLabel(data.from), last = dayLabel(dates[dates.length - 1] || data.from);
-  $("sub").textContent = `${first.date} – ${last.date} · ${data.events.length} δωρεάν μεταδόσεις`;
+  $("sub").textContent = `${first.date} – ${last.date} · ${data.events.length} μεταδόσεις`;
   // "Novasports 1HD", "Novasports Prime" ... -> "Novasports"
   const providers = [...new Set(data.hidden.channels.map(c => c.replace(/^(\D+?)\s*\d.*$/, "$1").split(" ")[0]))];
   $("foot").innerHTML = `Κρύφτηκαν ${data.hidden.count} μεταδόσεις σε συνδρομητικά κανάλια` +

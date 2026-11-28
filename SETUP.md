@@ -1,7 +1,8 @@
 # Free Sports TV
 
 Shows the week's sports broadcasts from https://www.sport24.gr/tvprogram/ but **only on free-to-air channels**
-(ΕΡΤ1, ΕΡΤ2 ΣΠΟΡ, ΣΚΑΪ, Action 24, ...). Novasports, Magenta Sport and other paid channels are filtered out.
+(ΕΡΤ1, ΕΡΤ2 ΣΠΟΡ, ΣΚΑΪ, Action 24, ...) plus every EuroLeague game (EuroLeague TV). Novasports, Magenta Sport
+and other paid channels are filtered out.
 
 ## How it works
 - sport24.gr's TV page loads its data from `https://tv.24media.gr/service/events?accept=json&date=YYYY-MM-DD&days=7&pId=3`.
@@ -9,6 +10,8 @@ Shows the week's sports broadcasts from https://www.sport24.gr/tvprogram/ but **
   always for the 7 days starting today (Athens time), drops paid channels, and returns JSON.
 - Vercel's CDN caches the response for 1 hour (`s-maxage=3600`), so the schedule refreshes automatically
   every week — and every day — with no cron job needed.
+- EuroLeague games (all of them, from `api-live.euroleague.net`, the API behind euroleaguebasketball.net) are added
+  with channel "EuroLeague TV", times converted to Athens time. Change `EL_CHANNEL` / `euroleagueGames()` in `api/events.js`.
 - Paid-channel rule: the `PAID` regex at the top of `api/events.js`. Add a name there if a new paid channel shows up.
 - `index.html` is the whole UI (day tabs, sport filter, tap an event for its description). Last data is kept in
   localStorage so it opens offline.
