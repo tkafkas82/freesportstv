@@ -33,7 +33,7 @@
   @media (prefers-color-scheme: dark) { button.chip[aria-pressed="true"] { color: #0f141a; } }
   button.day { display: flex; flex-direction: column; align-items: center; min-width: 58px; border-radius: 12px; padding: 6px 8px; }
   button.day b { font-size: 13px; } button.day span { font-size: 11px; opacity: .8; }
-  main { max-width: 760px; margin: 0 auto; padding: 12px 16px 40px; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 16px calc(env(safe-area-inset-bottom) + 24px); }
   .ev { display: grid; grid-template-columns: 52px 1fr; gap: 10px; background: var(--card);
     border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
   .ev.past { opacity: .55; }
@@ -52,8 +52,6 @@
   .ev.open .desc { display: block; }
   .note { color: var(--muted); font-size: 13px; text-align: center; padding: 20px 8px; }
   .link { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; padding: 4px; }
-  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 16px 32px; max-width: 760px; margin: 0 auto; }
-  footer a { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -64,7 +62,6 @@
   <div class="row" id="sports"></div>
 </header>
 <main id="list"><div class="note">Φόρτωση…</div></main>
-<footer id="foot"></footer>
 
 <script>
 const DAY_NAMES = ["Κυρ", "Δευ", "Τρι", "Τετ", "Πεμ", "Παρ", "Σαβ"];
@@ -138,11 +135,6 @@ function render() {
 
   const first = dayLabel(data.from), last = dayLabel(dates[dates.length - 1] || data.from);
   $("sub").textContent = `${first.date} – ${last.date} · ${events.length} μεταδόσεις`;
-  // "Novasports 1HD", "Novasports Prime" ... -> "Novasports"
-  const providers = [...new Set(data.hidden.channels.map(c => c.replace(/^(\D+?)\s*\d.*$/, "$1").split(" ")[0]))];
-  $("foot").innerHTML = `${state.showPaid ? "Εμφανίζονται και" : "Κρύφτηκαν"} ${data.hidden.count} μεταδόσεις σε συνδρομητικά κανάλια` +
-    (providers.length ? ` (${esc(providers.join(", "))})` : "") +
-    `.<br>Πηγή: <a href="https://www.sport24.gr/tvprogram/" target="_blank" rel="noopener">sport24.gr/tvprogram</a> · ενημέρωση ${new Date(data.fetchedAt).toLocaleString("el-GR", { dateStyle: "short", timeStyle: "short" })}`;
 }
 
 document.addEventListener("click", ev => {
