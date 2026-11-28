@@ -14,6 +14,10 @@ and other paid channels are filtered out.
   with channel "EuroLeague TV", times converted to Athens time. Change `EL_CHANNEL` / `euroleagueGames()` in `api/events.js`.
 - Paid-channel broadcasts are sent too (`paid: true`); the page shows them only when the
   "Συνδρομητικά" filter chip (left of the sport filters) is on; it is off on every load.
+- ▶ Live button (from 10 min before kick-off to 2 h after): free channels open in the Greek TV app
+  (github.com/tkafkas82/greektv) — `http://localhost:3000/c/<slug>` when its local server is running,
+  else `https://tkafkas82.github.io/greektv/app/#ch=<slug>`; never a Vercel copy. EuroLeague TV opens
+  euroleague.tv. Channel → slug map: `GREEKTV_SLUGS` in `index.html`.
 - Paid-channel rule: the `PAID` regex at the top of `api/events.js`. Add a name there if a new paid channel shows up.
 - `index.html` is the whole UI (day tabs, sport filter, tap an event for its description). Last data is kept in
   localStorage so it opens offline.

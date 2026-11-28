@@ -48,6 +48,8 @@
   .also { color: var(--muted); font-size: 12px; margin-left: 6px; }
   .sep { flex: none; width: 1px; background: var(--line); margin: 4px 2px; }
   .live { color: var(--live); font-weight: 700; font-size: 12px; margin-left: 6px; }
+  .watch { display: inline-block; background: var(--live); color: #fff; font-weight: 700; font-size: 12px;
+    border-radius: 6px; padding: 2px 9px; margin: 6px 0 0 6px; text-decoration: none; }
   .desc { display: none; font-size: 13px; color: var(--muted); margin-top: 6px; }
   .ev.open .desc { display: block; }
   .note { color: var(--muted); font-size: 13px; text-align: center; padding: 20px 8px; }
@@ -70,6 +72,42 @@ const state = { data: null, day: null, sport: "Όλα", showPast: false, showPai
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ▶ Live links. Free channels open in the user's Greek TV app (github.com/tkafkas82/greektv):
+// the local server at localhost:3000 when it is running (full app, relays plain-http streams),
+// otherwise its GitHub Pages copy. Never a Vercel copy.
+const GREEKTV_LOCAL = "http://localhost:3000";
+const GREEKTV_PAGES = "https://tkafkas82.github.io/greektv/app/";
+// sport24 channel name (upper case, no accents/spaces) -> Greek TV channel slug
+const GREEKTV_SLUGS = {
+  "ΕΡΤ1": "ert-1", "ERT1": "ert-1", "ΕΡΤ2ΣΠΟΡ": "ert-2-sports", "ΕΡΤ2": "ert-2-sports", "ERT2SPORT": "ert-2-sports",
+  "ΕΡΤ3": "ert-3", "ERT3": "ert-3", "ΕΡΤNEWS": "ert-news", "ERTNEWS": "ert-news",
+  "ΕΡΤSPORTS1": "ert-sports-1", "ERTSPORTS1": "ert-sports-1", "ΕΡΤSPORTS2": "ert-sports-2", "ERTSPORTS2": "ert-sports-2",
+  "ΣΚΑΙ": "skai", "SKAI": "skai", "ACTION24": "action-24", "ΑΝΤ1": "ant1", "ANT1": "ant1",
+  "ALPHA": "alpha", "STAR": "star", "OPEN": "open-beyond", "OPENBEYOND": "open-beyond", "MEGA": "mega",
+};
+const OTHER_LIVE = { "EuroLeague TV": "https://euroleague.tv/" };
+let greektvLocal = false;
+// The local server is only reachable from this PC; a phone or another device uses the Pages copy.
+fetch(GREEKTV_LOCAL + "/", { mode: "no-cors", signal: AbortSignal.timeout(1500) })
+  .then(() => { greektvLocal = true; render(); }).catch(() => {});
+
+function liveUrl(ev) {
+  if (OTHER_LIVE[ev.channel]) return OTHER_LIVE[ev.channel];
+  if (ev.paid) return null;
+  const key = ev.channel.normalize("NFD").replace(/[\u0300-\u036f\s]/g, "").toUpperCase();
+  const slug = GREEKTV_SLUGS[key];
+  if (!slug) return null;
+  return greektvLocal ? `${GREEKTV_LOCAL}/c/${slug}` : `${GREEKTV_PAGES}#ch=${slug}`;
+}
+// On air: from 10 minutes before the listed time until 2 hours after it (or whenever the feed says live).
+function isOnAir(ev) {
+  if (ev.live) return true;
+  const [y, m, d] = ev.date.split("-").map(Number), [h, mi] = ev.time.split(":").map(Number);
+  const start = Date.UTC(y, m - 1, d, h, mi), now = athensNow().replace(" ", "T") + ":00Z";
+  const t = Date.parse(now);
+  return t >= start - 10 * 60e3 && t < start + 120 * 60e3;
+}
 
 // "Now" in Athens as "YYYY-MM-DD HH:MM", so it compares with the feed's local times.
 function athensNow() {
@@ -118,7 +156,7 @@ function render() {
 
   let html = "";
   if (past.length) html += `<div class="note" style="padding:4px 0 10px"><button class="link" id="togglePast">
-    ${state.showPast ? "Απόκρυψη" : "Εμφάνιση"} ${past.length} μεταδόσεων που πέρασαν</button></div>`;
+    ${state.showPast ? "Απόκρυψη" : "Εμφάνιση"} ${past.length} ${past.length === 1 ? "μετάδοσης που πέρασε" : "μεταδόσεων που πέρασαν"}</button></div>`;
   html += list.map(e => `
     <div class="ev${isPast(e, now) ? " past" : ""}">
       <div class="time">${esc(e.time)}</div>
@@ -126,7 +164,8 @@ function render() {
         <div class="title">${esc(e.title)}${e.live ? '<span class="live">● LIVE</span>' : ""}</div>
         <div class="meta">${esc([e.sport !== "Άλλο" ? e.sport : "", e.league].filter(Boolean).join(" · "))}</div>
         <span class="ch${e.channel === "EuroLeague TV" ? " el" : e.paid ? " paid" : ""}">${esc(e.channel)}</span>${
-          e.alsoOn && state.showPaid ? `<span class="also">και ${esc(e.alsoOn.join(", "))}</span>` : ""}
+          e.alsoOn && state.showPaid ? `<span class="also">και ${esc(e.alsoOn.join(", "))}</span>` : ""}${
+          isOnAir(e) && liveUrl(e) ? `<a class="watch" href="${esc(liveUrl(e))}" target="_blank" rel="noopener">▶ Live</a>` : ""}
         ${e.desc ? `<div class="desc">${esc(e.desc)}</div>` : ""}
       </div>
     </div>`).join("");
@@ -138,6 +177,7 @@ function render() {
 }
 
 document.addEventListener("click", ev => {
+  if (ev.target.closest("a")) return;  // ▶ Live link: just open it
   const t = ev.target.closest("[data-day],[data-sport],#togglePast,#paidToggle,.ev");
   if (!t) return;
   if (t.dataset.day) { state.day = t.dataset.day; state.showPast = false; window.scrollTo(0, 0); }
@@ -178,6 +218,7 @@ async function load() {
 }
 load();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(render, 60e3);  // ▶ Live buttons appear and disappear on time
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
