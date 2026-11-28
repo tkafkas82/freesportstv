@@ -1,0 +1,21 @@
+# Free Sports TV
+
+Shows the week's sports broadcasts from https://www.sport24.gr/tvprogram/ but **only on free-to-air channels**
+(ΕΡΤ1, ΕΡΤ2 ΣΠΟΡ, ΣΚΑΪ, Action 24, ...). Novasports, Magenta Sport and other paid channels are filtered out.
+
+## How it works
+- sport24.gr's TV page loads its data from `https://tv.24media.gr/service/events?accept=json&date=YYYY-MM-DD&days=7&pId=3`.
+- That feed has no CORS headers, so `api/events.js` (Vercel function, no dependencies) fetches it server-side,
+  always for the 7 days starting today (Athens time), drops paid channels, and returns JSON.
+- Vercel's CDN caches the response for 1 hour (`s-maxage=3600`), so the schedule refreshes automatically
+  every week — and every day — with no cron job needed.
+- Paid-channel rule: the `PAID` regex at the top of `api/events.js`. Add a name there if a new paid channel shows up.
+- `index.html` is the whole UI (day tabs, sport filter, tap an event for its description). Last data is kept in
+  localStorage so it opens offline.
+
+## Run locally
+    start.bat              # or: node dev-server.js  ->  http://localhost:3000
+
+## Deploy (Vercel)
+Push to a GitHub repo and import it in Vercel (no build settings, no env vars).
+Bump `CACHE` in `sw.js` on every deploy so installed copies refresh.
