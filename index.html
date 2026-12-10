@@ -93,6 +93,7 @@ fetch(GREEKTV_LOCAL + "/", { mode: "no-cors", signal: AbortSignal.timeout(1500) 
   .then(() => { greektvLocal = true; render(); }).catch(() => {});
 
 function liveUrl(ev) {
+  if (ev.url) return ev.url;  // direct match page (EuroLeague games)
   if (OTHER_LIVE[ev.channel]) return OTHER_LIVE[ev.channel];
   if (ev.paid) return null;
   const key = ev.channel.normalize("NFD").replace(/[\u0300-\u036f\s]/g, "").toUpperCase();

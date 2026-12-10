@@ -39,6 +39,11 @@ function addDays(iso, n) {
   return d.toISOString().slice(0, 10);
 }
 
+// euroleaguebasketball.net game-page slug from a club name ("FC Barcelona" -> "fc-barcelona").
+function slug(name) {
+  return String(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+}
+
 // EuroLeague games between `from` and `from + DAYS` (Athens dates). Never throws: on any
 // problem the schedule is shown without them.
 async function euroleagueGames(from) {
@@ -57,8 +62,11 @@ async function euroleagueGames(from) {
       const { date, time } = athensDateTime(g.utcDate);
       if (date < from || date >= to) return [];
       const home = g.local.club, away = g.road.club;
+      // Direct match page (live score, stats, Watch link). euroleague.net now redirects here.
+      const url = `https://www.euroleaguebasketball.net/en/euroleague/game-center/${g.season.alias}/${slug(home.name)}-${slug(away.name)}/${g.season.code}/${g.gameCode}/`;
       return [{
         id: `el-${g.identifier}`,
+        url,
         date, time,
         title: `${home.abbreviatedName || home.name} - ${away.abbreviatedName || away.name}`,
         desc: [g.phaseType && g.phaseType.name, g.venue && g.venue.name].filter(Boolean).join(" · "),
